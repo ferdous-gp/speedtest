@@ -55,9 +55,9 @@ html {
   background-image: none;
 }
 
-.gauge.enabled.upload > .progress:after,
-.gauge.enabled.upload > .speed:after {
-  border-color: var(--site-light-blue);
+/* LibreSpeed draws this gauge with its "green". */
+.gauge.upload {
+  --theme-green: var(--site-light-blue);
 }
 
 /* The site's name, in place of LibreSpeed's logo. */

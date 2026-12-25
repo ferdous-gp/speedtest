@@ -27,6 +27,9 @@ buffer, and the first ping waits behind it. From the first uploaded byte the lim
 |---|---|
 | Real AWS, release `2bb0373`, Chromium in a container | 2 of 3 full tests failed, 1 gave results |
 | Real AWS, release `2bb0373`, Chrome on the Mac | 2 full tests gave results |
+| Real AWS, release `27f1789` with the fix, Chromium in a container | 3 of 3 full tests gave results |
+| Real AWS, release `27f1789`, Chrome on the Mac | 1 full test gave results |
+| Real AWS, release `27f1789`, `scripts/smoke-aws.sh` | 10 checks passed. The alarm email is not confirmed yet |
 | Local, 5 Mbit/s up and 250 ms away, old page | Chromium failed 3 of 3, Firefox passed 3 of 3 |
 | Local, same connection, fixed page | Chromium and Firefox passed 3 of 3 |
 | Local, readability of all text in the new colours | Lowest contrast 4.58 (at least 4.5 required), on computer and phone size |

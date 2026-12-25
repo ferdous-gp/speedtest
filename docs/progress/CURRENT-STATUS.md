@@ -1,39 +1,43 @@
 # Current Status
 
-Updated: 2026-12-25, before the first deployment. This is the current page. It replaces `HANDOVER.md`.
+Updated: 2026-12-25, after the first deployment and one update. This is the current page. It
+replaces `HANDOVER.md`.
 
 ## Current task
-Deploy the LibreSpeed speed test site to AWS (one server with an Elastic IP, us-east-1).
-AI-DLC scope `infra`, 8 of 12 stages done. Record: `aidlc/spaces/default/intents/261224-librespeed-aws/`.
+Finish the deployment on AWS: confirm the alarm email and do the stop test.
+AI-DLC scope `infra`, now in Environment Provisioning. Its documents are not written yet, nor are
+those of Deployment Execution and Observability Setup.
+Record: `aidlc/spaces/default/intents/261224-librespeed-aws/`.
 
 ## Last completed action
-- The checks now have 13 steps, with a vulnerability scan, and can also run on AWS CodeBuild. A git
-  hook can guard pushes to `main`. See decision 7 in `docs/decisions/`.
-- The review findings R-06 to R-10 and T-01 are fixed: what `deploy.sh` says after a failed update,
-  updates that are cut off, and the silent-backend browser test.
-- You approved all 10 risks, the first commit on this computer, and the use of the root sign-in for
-  the first deployment. The server image is set in `versions.env`.
+- The site is live in us-east-1 with release `27f1789`. `terraform output` in `infra/site`, or the newest
+  report in `reports/`, gives its address.
+- That release fixes tests that failed on slow, distant connections, and gives the site its own name,
+  icon and colours.
+- `deploy.sh` is not finished for it: the last check waits for the alarm email.
 
 ## Commands and tests run
 The results are in `docs/testing/results.md`, and the newest run is in `reports/check-report.md`.
 
 ## Branch and git status
-Branch `main`, first commit made on 2026-12-25. No remote, so there is no backup of this work.
-The push hook is not turned on.
+Branch `main`, three commits, no remote, so there is no backup of this work. The Terraform state is only in
+`state/` on this computer and is not in git. The push hook is not turned on.
+The upload gauge in light blue is committed and is the next release for AWS.
 
 ## Decisions needed from you
-1. Approve each plan that `scripts/deploy.sh` shows.
-2. After the deployment: confirm the AWS email subscription, and do the stop test in
-   `docs/operations/deployment.md` before you share the address.
-3. Later: stop using the root user for this account, and delete its permanent access key if nothing
-   uses it. Approve creating the CodeCommit repository and CodeBuild project if you still want them.
+1. Confirm the AWS email subscription, then say when the test alarm arrives.
+3. Approve the stop test in `docs/operations/deployment.md` before you share the address.
+4. Decide whether the upload result on slow connections should be made more exact, and whether a
+   Region closer to you is worth a new server.
+5. Later: stop using the root user, and delete its permanent access key if nothing uses it. Approve
+   the CodeCommit repository and CodeBuild project if you still want them.
 
 ## Known limits
-- `scripts/deploy.sh`, `scripts/ci.sh`, `infra/registry` and `infra/ci` have never run on AWS.
+- `scripts/ci.sh` and `infra/ci` have never run on AWS. Going back with `--back-to` has not either.
 - The log test used LocalStack and dummy credentials, not real CloudWatch.
 - Safari has not been checked. The checklist is `docs/testing/safari-checklist.md`.
 - Everything marked `[assumption]` in the docs needs AWS to confirm it.
 - The fixes for R-06 to R-10 were tested, but not reviewed by a second reviewer.
 
 ## Next recommended task
-Run `bash scripts/check.sh`, then `bash scripts/deploy.sh`.
+The email confirmation, then the stop test.

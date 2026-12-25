@@ -129,6 +129,17 @@ test("all text is readable, on a computer and a phone @theme", async ({ page }, 
     expect(idle.count).toBeGreaterThan(5);
     expect(idle.ratio, idle.text).toBeGreaterThanOrEqual(4.5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    const arcs = await page.evaluate(() =>
+      ["download", "upload"].map((id) => {
+        const gauge = document.getElementById(`${id}-gauge`);
+        const wasEnabled = gauge.classList.contains("enabled");
+        gauge.classList.add("enabled");
+        const color = getComputedStyle(gauge.querySelector(".progress"), "::after").borderTopColor;
+        gauge.classList.toggle("enabled", wasEnabled);
+        return color;
+      }),
+    );
+    expect(arcs).toEqual(["rgb(0, 120, 207)", "rgb(25, 170, 248)"]);
     await screenshot(page, info, `theme-${name}`);
   }
   await startButton(page).click();
