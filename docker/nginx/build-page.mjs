@@ -13,12 +13,33 @@ if (!output) throw new Error("usage: build-page.mjs VENDOR PAGE OUTPUT");
 
 const CHANGES = [
   {
-    why: "load our error display after LibreSpeed's scripts",
+    why: "load our colours and error display after LibreSpeed's scripts",
     find: '  <link rel="stylesheet" type="text/css" href="frontend/styling/index.css" />\n',
     replace:
       '  <script type="text/javascript" src="status.js"></script>\n' +
       '  <link rel="stylesheet" type="text/css" href="frontend/styling/index.css" />\n' +
+      '  <link rel="stylesheet" type="text/css" href="theme.css" />\n' +
       '  <link rel="stylesheet" type="text/css" href="status.css" />\n',
+  },
+  {
+    why: "a white browser bar on phones, like the page",
+    find: '<meta name="theme-color" content="#000000" />',
+    replace: '<meta name="theme-color" content="#ffffff" />',
+  },
+  {
+    why: "the site's own name in the browser tab",
+    find: "<title>LibreSpeed - Free and Open Source Speedtest</title>",
+    replace: "<title>Speedtest</title>",
+  },
+  {
+    why: "the site's own name and icon at the top",
+    find: '<img src="frontend/images/logo.svg" alt="LibreSpeed" />',
+    replace: '<p class="site-name"><img src="frontend/images/favicon.svg" alt="" />Speedtest</p>',
+  },
+  {
+    why: "credit to LibreSpeed, whose logo is no longer shown",
+    find: ">source code</a>",
+    replace: ">Powered by LibreSpeed</a>",
   },
   {
     why: "a place for the error message",
@@ -60,18 +81,19 @@ const copies = [
   [vendor, "speedtest.js", "speedtest.js"],
   // The page asks for speedtest_worker.js and gets our guard, which loads this.
   [vendor, "speedtest_worker.js", "librespeed_worker.js"],
-  [vendor, "manifest.webmanifest", "manifest.webmanifest"],
-  [vendor, "images", "images"],
   [vendor, "frontend/fonts", "frontend/fonts"],
   [vendor, "frontend/javascript", "frontend/javascript"],
   [vendor, "frontend/styling", "frontend/styling"],
   [vendor, "frontend/images/background.jpeg", "frontend/images/background.jpeg"],
   [vendor, "frontend/images/chevron.svg", "frontend/images/chevron.svg"],
   [vendor, "frontend/images/close-button.svg", "frontend/images/close-button.svg"],
-  [vendor, "frontend/images/favicon.svg", "frontend/images/favicon.svg"],
-  [vendor, "frontend/images/logo.svg", "frontend/images/logo.svg"],
   [page, "worker-guard.js", "speedtest_worker.js"],
   [page, "status.js", "status.js"],
+  [page, "manifest.webmanifest", "manifest.webmanifest"],
+  [page, "icon.svg", "frontend/images/favicon.svg"],
+  [page, "icon-192.png", "images/icon-192.png"],
+  [page, "icon-512.png", "images/icon-512.png"],
+  [page, "theme.css", "theme.css"],
   [page, "status.css", "status.css"],
   [page, "settings.json", "settings.json"],
   [page, "server-list.json", "server-list.json"],

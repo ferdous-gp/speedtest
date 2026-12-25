@@ -53,6 +53,16 @@ browser_tests @normal
 expect "requests refused with 429 during the full tests" 0 "$(nginx_429s)"
 
 forget_visitors
+browser_tests @theme
+
+# A visitor far away with a slow upload. The browser gives data to the network much
+# faster than it leaves, and then sees no progress for longer than 8 seconds.
+forget_visitors
+limit_sending "${BROWSER}" netem rate 5mbit delay 250ms limit 1000
+browser_tests @slowupload
+limit_sending "${BROWSER}" tbf rate 1gbit burst 1mb latency 50ms
+
+forget_visitors
 browser_tests @abort
 
 forget_visitors

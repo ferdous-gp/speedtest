@@ -70,6 +70,90 @@ test("a full test shows four results and is never refused @normal", async ({ pag
   expect(await context.cookies()).toEqual([]);
 });
 
+// Lowest contrast of all visible text, by the WCAG formula. 4.5 is the usual minimum.
+function weakestText() {
+  const parse = (color) => {
+    const [r, g, b, a = 1] = color.match(/[\d.]+/g).map(Number);
+    return { rgb: [r, g, b], a };
+  };
+  const luminance = (rgb) => {
+    const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (one, two) => {
+    const [dark, light] = [luminance(one), luminance(two)].sort((x, y) => x - y);
+    return (light + 0.05) / (dark + 0.05);
+  };
+  // Every colour that can be behind the text; a gradient has several.
+  const backgrounds = (element) => {
+    for (let e = element; e; e = e.parentElement) {
+      const style = getComputedStyle(e);
+      const stops = style.backgroundImage.match(/rgba?\([^)]+\)/g);
+      if (stops) return stops.map((stop) => parse(stop).rgb);
+      if (style.backgroundImage !== "none") return [[127, 127, 127]];
+      if (parse(style.backgroundColor).a === 1) return [parse(style.backgroundColor).rgb];
+    }
+    return [[255, 255, 255]];
+  };
+  let weakest = { ratio: 21, text: "", count: 0 };
+  for (const element of document.querySelectorAll("body *")) {
+    const text = [...element.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("");
+    if (!text || !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    let opacity = 1;
+    for (let e = element; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+    const color = parse(getComputedStyle(element).color);
+    const alpha = color.a * opacity;
+    for (const behind of backgrounds(element)) {
+      const seen = color.rgb.map((v, i) => v * alpha + behind[i] * (1 - alpha));
+      const ratio = contrast(seen, behind);
+      if (ratio < weakest.ratio) weakest = { ...weakest, ratio, text: text.slice(0, 40) };
+    }
+    weakest.count += 1;
+  }
+  return weakest;
+}
+
+test("all text is readable, on a computer and a phone @theme", async ({ page }, info) => {
+  for (const [name, size] of [["computer", { width: 1280, height: 800 }], ["phone", { width: 390, height: 844 }]]) {
+    await page.setViewportSize(size);
+    await openPage(page);
+    await expect(page).toHaveTitle("Speedtest");
+    await expect(page.locator("header")).toHaveText("Speedtest");
+    expect(await page.locator("header img").evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.getByRole("link", { name: "Powered by LibreSpeed" })).toBeVisible();
+    await expect(page.locator("html")).toHaveCSS("background-image", "none");
+    // The button fades in and the page only then has all its text.
+    await page.waitForTimeout(500);
+    const idle = await page.evaluate(weakestText);
+    console.log(`${info.project.name}, ${name}: ${JSON.stringify(idle)}`);
+    expect(idle.count).toBeGreaterThan(5);
+    expect(idle.ratio, idle.text).toBeGreaterThanOrEqual(4.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    await screenshot(page, info, `theme-${name}`);
+  }
+  await startButton(page).click();
+  await expect(page.locator("#download-speed")).not.toHaveText("00", { timeout: 10_000 });
+  const running = await page.evaluate(weakestText);
+  console.log(`${info.project.name}, running: ${JSON.stringify(running)}`);
+  expect(running.ratio, running.text).toBeGreaterThanOrEqual(4.5);
+  await startButton(page).click();
+});
+
+test("a slow upload over a long distance is not mistaken for a dead server @slowupload", async ({ page }, info) => {
+  await openPage(page);
+  await startButton(page).click();
+  await expect(startButton(page)).toHaveText("Abort");
+  // Either end of the test, so that a failure shows its message and not a timeout.
+  await expect(startButton(page)).not.toHaveText("Abort", { timeout: TEST_LENGTH_MS });
+  await expect(message(page)).toBeHidden();
+  await expect(startButton(page)).toHaveText("Restart");
+  const upload = Number(await page.locator("#upload-speed").textContent());
+  const ping = Number(await page.locator("#ping").textContent());
+  console.log(`${info.project.name}: upload ${upload} Mbit/s, ping ${ping} ms`);
+  expect(upload).toBeGreaterThan(0);
+  expect(ping).toBeGreaterThan(200);
+});
+
 test("a test can be stopped and started again @abort", async ({ page }) => {
   await openPage(page);
   await startButton(page).click();

@@ -34,6 +34,5 @@
 main > p.site-note {
   max-width: 64rem;
   margin: 2rem auto 0;
-  /* Lighter than LibreSpeed's grey, so it is readable on the dark background. */
-  color: #c9c5d1;
+  color: var(--secondary-text-color);
 }

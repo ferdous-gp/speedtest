@@ -13,13 +13,21 @@
   // Longest time without any sign of life before a request counts as failed.
   // Shorter than nginx's own 15 seconds, so the visitor is told first.
   const SILENCE_LIMIT_MS = 8000;
+  // The limit from the first uploaded byte until the test ends. The browser counts data
+  // as sent when the network buffer takes it. On a slow or long connection it needs many
+  // more seconds to leave, and the first ping has to wait behind it. This is longer than
+  // the whole 12-second upload, and than nginx's 15 seconds, so nginx reports a server
+  // that stops answering. A dead one still gives no results, because the ping fails.
+  const AFTER_UPLOAD_SILENCE_LIMIT_MS = 20000;
   const RATE_LIMITED = "rate-limited";
   const UNREACHABLE = "unreachable";
 
   const isSuccess = (status) => status >= 200 && status < 300;
   const failureKind = (status) => (status === 429 ? RATE_LIMITED : UNREACHABLE);
 
-  function createGuardedRequest(NativeRequest, onFailure, silenceLimitMs = SILENCE_LIMIT_MS) {
+  function createGuardedRequest(NativeRequest, onFailure) {
+    // Each test has its own worker, so this starts again with every test.
+    let silenceLimitMs = SILENCE_LIMIT_MS;
     // Has the parts of XMLHttpRequest that LibreSpeed's worker uses.
     return class GuardedRequest {
       constructor() {
@@ -77,6 +85,7 @@
         };
         request.upload.onprogress = (event) => {
           if (this._settled) return;
+          silenceLimitMs = AFTER_UPLOAD_SILENCE_LIMIT_MS;
           this._watchForSilence();
           if (this.upload.onprogress) this.upload.onprogress(event);
         };
@@ -140,7 +149,7 @@
   }
 
   if (typeof module === "object" && module.exports) {
-    module.exports = { SILENCE_LIMIT_MS, createGuardedRequest, install };
+    module.exports = { SILENCE_LIMIT_MS, AFTER_UPLOAD_SILENCE_LIMIT_MS, createGuardedRequest, install };
   } else {
     install(scope);
   }

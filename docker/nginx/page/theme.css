@@ -1,0 +1,81 @@
+/*
+ * The colours of this site, in place of LibreSpeed's dark ones. Loaded after
+ * LibreSpeed's style sheets, which stay unmodified.
+ *
+ * The palette follows the one on www.grameenphone.com. Only colours are used: no
+ * logo, name or font, because this is not one of their pages.
+ */
+:root {
+  --site-blue: #0078cf;
+  --site-light-blue: #19aaf8;
+  --site-pale-blue: #e6eef4;
+  --site-ink: #1a202c;
+  --site-grey: #676767;
+
+  /* LibreSpeed's two accents. Its "green" also colours text, for which the light blue
+     is too pale on white, so only the upload gauge below gets that one. */
+  --theme-green: var(--site-blue);
+  --theme-pink: var(--site-blue);
+
+  --background-backup-color: #ffffff;
+  --background-overlay-color: #ffffff;
+
+  --primary-text-color: var(--site-ink);
+  --tagline-text-color: var(--site-blue);
+  --secondary-text-color: var(--site-grey);
+  --primary-text-disabled-color: var(--site-grey);
+  --secondary-text-disabled-color: var(--site-grey);
+
+  /* Blue when idle, near-black while a test runs. */
+  --button-text-color: #ffffff;
+  --button-gradient-1-color-1: var(--site-blue);
+  --button-gradient-1-color-2: var(--site-blue);
+  --button-gradient-1-color-3: var(--site-ink);
+  --button-shadow-color: #0078cf47;
+  --button-disabled-background-color: var(--site-grey);
+
+  --server-selector-border-color: #767676;
+  --server-selector-hover-border-color: var(--site-blue);
+  --server-selector-background-color: #ffffff;
+  --server-selector-hover-background-color: var(--site-pale-blue);
+
+  --gauge-background-color: var(--site-pale-blue);
+  --gauge-progress-color: #767676;
+  --gauge-pointer-green: var(--site-ink);
+  --gauge-pointer-pink: var(--site-ink);
+
+  --ping-and-jitter-primary-text-color: var(--site-ink);
+  --ping-and-jitter-secondary-text-color: var(--site-grey);
+
+  --popup-background-color: #ffffff;
+  --popup-shadow-color: #1a202c55;
+}
+
+html {
+  background-image: none;
+}
+
+.gauge.enabled.upload > .progress:after,
+.gauge.enabled.upload > .speed:after {
+  border-color: var(--site-light-blue);
+}
+
+/* The site's name, in place of LibreSpeed's logo. */
+.site-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: var(--site-ink);
+}
+
+.site-name img {
+  width: 3.2rem;
+  height: 3.2rem;
+}
+
+/* Drawn in white for a dark page. */
+img[src$="close-button.svg"] {
+  filter: invert(1);
+}

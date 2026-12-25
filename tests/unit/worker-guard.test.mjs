@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { beforeEach, mock, test } from "node:test";
 
 const require = createRequire(import.meta.url);
-const { SILENCE_LIMIT_MS, createGuardedRequest, install } = require("../../docker/nginx/page/worker-guard.js");
+const { SILENCE_LIMIT_MS, AFTER_UPLOAD_SILENCE_LIMIT_MS, createGuardedRequest, install } = require("../../docker/nginx/page/worker-guard.js");
 
 // Stands in for the browser's XMLHttpRequest. Tests drive it with reply().
 class FakeRequest {
@@ -135,6 +135,49 @@ test("an upload reports progress, and its failure reaches the upload handler", (
   assert.deepEqual(events, ["upload 300", "uploaded", "upload error"]);
   assert.deepEqual(failures, ["rate-limited"]);
   assert.deepEqual(native.headers, { "Content-Encoding": "identity" });
+});
+
+test("an upload that waits in the network buffer is not a failure, but endless silence is", () => {
+  request.send("data");
+  native.upload.onprogress({ loaded: 5 });
+  native.upload.onload({});
+  mock.timers.tick(AFTER_UPLOAD_SILENCE_LIMIT_MS - 1);
+  assert.deepEqual(failures, []);
+  assert.equal(native.wasAborted, false);
+  mock.timers.tick(1);
+  assert.deepEqual(failures, ["unreachable"]);
+  assert.equal(native.wasAborted, true);
+});
+
+test("the first ping after an upload may wait for the upload's leftovers", () => {
+  request.abort();
+  const GuardedRequest = createGuardedRequest(FakeRequest, (kind) => failures.push(kind));
+  const upload = new GuardedRequest();
+  upload.send("data");
+  FakeRequest.last.upload.onprogress({ loaded: 5 });
+  upload.abort();
+  const ping = new GuardedRequest();
+  ping.onload = () => events.push("ping answered");
+  ping.send();
+  mock.timers.tick(AFTER_UPLOAD_SILENCE_LIMIT_MS - 1);
+  assert.deepEqual(failures, []);
+  FakeRequest.last.reply(200);
+  assert.deepEqual(events, ["ping answered"]);
+  const deadPing = new GuardedRequest();
+  deadPing.send();
+  mock.timers.tick(AFTER_UPLOAD_SILENCE_LIMIT_MS);
+  assert.deepEqual(failures, ["unreachable"]);
+});
+
+test("an upload that never starts moving fails after the short limit", () => {
+  request.send("data");
+  mock.timers.tick(SILENCE_LIMIT_MS);
+  assert.deepEqual(failures, ["unreachable"]);
+});
+
+test("the upload limit is longer than the whole upload test", () => {
+  const settings = require("../../docker/nginx/page/settings.json");
+  assert.ok(AFTER_UPLOAD_SILENCE_LIMIT_MS > settings.time_ul_max * 1000);
 });
 
 test("in the worker, LibreSpeed is loaded and status messages carry the reason", () => {

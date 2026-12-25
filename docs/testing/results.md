@@ -16,6 +16,25 @@ The same 13 checks passed at 10:27 UTC in AWS's CodeBuild image, run in Docker o
 with 4 GB of memory and 2 processors, in about 16 minutes. That is a rehearsal. CodeBuild itself, CodeCommit
 and `infra/ci` have never run on AWS.
 
+## After the first deployment: slow connections and the new look
+
+The first real tests against AWS, on 2026-12-25 over a connection with a ping of about 260 ms, found a
+fault that the local tests had missed. `worker-guard.js` counted 8 seconds without progress as a dead
+server, but on a slow or long connection uploaded data needs longer than that to leave the network
+buffer, and the first ping waits behind it. From the first uploaded byte the limit is now 20 seconds.
+
+| Test | Result |
+|---|---|
+| Real AWS, release `2bb0373`, Chromium in a container | 2 of 3 full tests failed, 1 gave results |
+| Real AWS, release `2bb0373`, Chrome on the Mac | 2 full tests gave results |
+| Local, 5 Mbit/s up and 250 ms away, old page | Chromium failed 3 of 3, Firefox passed 3 of 3 |
+| Local, same connection, fixed page | Chromium and Firefox passed 3 of 3 |
+| Local, readability of all text in the new colours | Lowest contrast 4.58 (at least 4.5 required), on computer and phone size |
+
+Known limit, not changed: on slow connections Chromium shows too high an upload speed, about 10 Mbit/s on
+a simulated 5 Mbit/s line. LibreSpeed counts data as sent when it leaves the browser, and its settings do
+not skip the first burst (`time_ulGraceTime` is 0).
+
 ## Fixes before the first deployment
 
 Run on their own on 2026-12-25, before the full run on the first commit:
