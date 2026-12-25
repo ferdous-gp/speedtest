@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stands in for Parameter Store and the ECR sign-in, which are proven only on AWS.
+case "$1 $2" in
+  "ssm get-parameter") cat "${STAND_IN_RELEASE}" ;;
+  "ecr get-login-password") echo stand-in-password ;;
+  *)
+    echo "unexpected aws call: $*" >&2
+    exit 97
+    ;;
+esac

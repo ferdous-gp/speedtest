@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Answers for AWS's metadata address, which exists only on a real server. Every
+# other download is real.
+case "$*" in
+  *169.254.169.254/latest/api/token*) echo stand-in-token ;;
+  *169.254.169.254/latest/meta-data/public-ipv4*) echo "${STAND_IN_ADDRESS}" ;;
+  *) exec /usr/bin/curl "$@" ;;
+esac

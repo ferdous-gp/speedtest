@@ -1,0 +1,12 @@
+# Run by the CodeBuild project in infra/ci. It runs the same checks as on this
+# computer and deploys nothing. The report ends up in the build's log.
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - docker version
+      - bash scripts/check.sh
+  post_build:
+    commands:
+      - cat reports/check-report.md || echo "There is no report. See the output above."

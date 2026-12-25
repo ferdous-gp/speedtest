@@ -1,0 +1,81 @@
+// Builds the page from LibreSpeed's modern page. Runs while the image is built.
+//
+//   node build-page.mjs <vendor/librespeed> <page folder> <output folder>
+//
+// LibreSpeed's files are copied, and only index.html is changed, in the copy. The
+// build stops if a text to replace is missing or appears more than once, so a new
+// LibreSpeed version cannot silently lose one of these changes.
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [vendor, page, output] = process.argv.slice(2);
+if (!output) throw new Error("usage: build-page.mjs VENDOR PAGE OUTPUT");
+
+const CHANGES = [
+  {
+    why: "load our error display after LibreSpeed's scripts",
+    find: '  <link rel="stylesheet" type="text/css" href="frontend/styling/index.css" />\n',
+    replace:
+      '  <script type="text/javascript" src="status.js"></script>\n' +
+      '  <link rel="stylesheet" type="text/css" href="frontend/styling/index.css" />\n' +
+      '  <link rel="stylesheet" type="text/css" href="status.css" />\n',
+  },
+  {
+    why: "a place for the error message",
+    find: '    <button class="disabled" id="start-button"></button>\n',
+    replace:
+      '    <button class="disabled" id="start-button"></button>\n' +
+      '    <div id="speedtest-status" data-testid="speedtest-status-message" role="alert" hidden></div>\n',
+  },
+  {
+    why: "the note about the speed limit and logs",
+    find: "  </main>\n",
+    replace:
+      '    <p class="site-note" data-testid="site-note">\n' +
+      "      Download results stop at about 200 Mbit/s, the most this server sends to one visitor.<br />\n" +
+      "      Results are not stored. Your address stays in the server's logs for 14 days.\n" +
+      "    </p>\n" +
+      "  </main>\n",
+  },
+  {
+    why: "no link to the stability test, which is not part of this site",
+    find: '<a href="stability.html">stability test</a> | ',
+    replace: "",
+  },
+];
+
+let html = readFileSync(join(vendor, "index-modern.html"), "utf8");
+for (const { why, find, replace } of CHANGES) {
+  const matches = html.split(find).length - 1;
+  if (matches !== 1) {
+    throw new Error(`Cannot add "${why}": expected its place once in index-modern.html, found ${matches}.`);
+  }
+  html = html.replace(find, () => replace);
+}
+
+mkdirSync(output, { recursive: true });
+writeFileSync(join(output, "index.html"), html);
+
+const copies = [
+  [vendor, "speedtest.js", "speedtest.js"],
+  // The page asks for speedtest_worker.js and gets our guard, which loads this.
+  [vendor, "speedtest_worker.js", "librespeed_worker.js"],
+  [vendor, "manifest.webmanifest", "manifest.webmanifest"],
+  [vendor, "images", "images"],
+  [vendor, "frontend/fonts", "frontend/fonts"],
+  [vendor, "frontend/javascript", "frontend/javascript"],
+  [vendor, "frontend/styling", "frontend/styling"],
+  [vendor, "frontend/images/background.jpeg", "frontend/images/background.jpeg"],
+  [vendor, "frontend/images/chevron.svg", "frontend/images/chevron.svg"],
+  [vendor, "frontend/images/close-button.svg", "frontend/images/close-button.svg"],
+  [vendor, "frontend/images/favicon.svg", "frontend/images/favicon.svg"],
+  [vendor, "frontend/images/logo.svg", "frontend/images/logo.svg"],
+  [page, "worker-guard.js", "speedtest_worker.js"],
+  [page, "status.js", "status.js"],
+  [page, "status.css", "status.css"],
+  [page, "settings.json", "settings.json"],
+  [page, "server-list.json", "server-list.json"],
+];
+for (const [from, source, target] of copies) {
+  cpSync(join(from, source), join(output, target), { recursive: true });
+}

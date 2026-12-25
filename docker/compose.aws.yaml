@@ -1,0 +1,26 @@
+# Added to compose.server.yaml on the server: logs go to CloudWatch.
+#
+# "non-blocking" means a CloudWatch problem cannot hold up the site; some lines may
+# be lost instead. Docker keeps a small local copy, so `docker logs` still works.
+x-cloudwatch: &cloudwatch
+  awslogs-region: ${AWS_REGION:?set AWS_REGION}
+  awslogs-group: ${LOG_GROUP:?set LOG_GROUP}
+  mode: non-blocking
+  max-buffer-size: 4m
+  cache-max-size: 10m
+  cache-max-file: "3"
+
+services:
+  librespeed:
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch
+        awslogs-stream: librespeed
+
+  nginx:
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch
+        awslogs-stream: nginx

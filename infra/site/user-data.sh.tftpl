@@ -1,0 +1,47 @@
+#!/bin/bash
+# Runs once, when the server first starts. Puts the settings and scripts in place,
+# then runs startup.sh. Later releases bring their own scripts. Contains no secret.
+set -euo pipefail
+
+install -d -m 0755 /opt/speedtest /etc/speedtest
+install -d -m 0750 /var/lib/speedtest
+
+cat >/etc/speedtest/server.env <<'END_OF_SPEEDTEST_FILE'
+AWS_REGION=${region}
+ENVIRONMENT=aws
+REGISTRY=${registry}
+RELEASE_PARAMETER=${release_parameter}
+LOG_GROUP=${log_group}
+PUBLIC_ADDRESS=${public_address}
+SERVER_OS_RELEASE=${os_release}
+SERVER_DOCKER_PACKAGE=${docker_package}
+SERVER_COMPOSE_VERSION=${compose_version}
+SERVER_COMPOSE_SHA256=${compose_sha256}
+END_OF_SPEEDTEST_FILE
+
+cat >/opt/speedtest/startup.sh <<'END_OF_SPEEDTEST_FILE'
+${startup_script}
+END_OF_SPEEDTEST_FILE
+
+cat >/opt/speedtest/update.sh <<'END_OF_SPEEDTEST_FILE'
+${update_script}
+END_OF_SPEEDTEST_FILE
+
+cat >/opt/speedtest/certificate.sh <<'END_OF_SPEEDTEST_FILE'
+${certificate_script}
+END_OF_SPEEDTEST_FILE
+
+cat >/opt/speedtest/renew-certificate.sh <<'END_OF_SPEEDTEST_FILE'
+${renewal_script}
+END_OF_SPEEDTEST_FILE
+
+cat >/opt/speedtest/compose.server.yaml <<'END_OF_SPEEDTEST_FILE'
+${compose_file}
+END_OF_SPEEDTEST_FILE
+
+cat >/opt/speedtest/compose.aws.yaml <<'END_OF_SPEEDTEST_FILE'
+${compose_logs_override}
+END_OF_SPEEDTEST_FILE
+
+chmod 0755 /opt/speedtest/*.sh
+/opt/speedtest/startup.sh

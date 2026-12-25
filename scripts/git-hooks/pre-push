@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Refuses a push to main unless scripts/check.sh passed for exactly that commit on
+# this computer. It reads the last result and does not run the checks.
+#
+# Turn it on once in each copy of the project:
+#   git config core.hooksPath scripts/git-hooks
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+readonly CHECKED=reports/checked.env
+
+checked() {
+  [ ! -f "${CHECKED}" ] || sed -n "s/^$1=//p" "${CHECKED}"
+}
+
+# git sends one line for each branch: local name, local commit, remote name, remote commit.
+while read -r _ commit branch _; do
+  [ "${branch}" = refs/heads/main ] || continue
+  if [[ "${commit}" =~ ^0+$ ]]; then
+    echo "Push refused: this would delete main." >&2
+    exit 1
+  fi
+  if [ "$(checked COMMIT)" != "${commit}" ] || [ "$(checked STATE)" != committed ]; then
+    echo "Push refused: the checks have not passed for commit ${commit}." >&2
+    echo "Commit everything, run 'bash scripts/check.sh', then push again." >&2
+    exit 1
+  fi
+done

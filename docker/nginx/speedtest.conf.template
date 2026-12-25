@@ -1,0 +1,220 @@
+# The public site. Values written as SPEEDTEST_... in braces are filled in from
+# environment variables when the container starts.
+
+# ---------------------------------------------------------------- access log
+# JSON, one line per request. No headers, cookies, query strings or bodies.
+map $status $log_severity {
+  default info;
+  "~^4" warn;
+  "~^5" error;
+}
+
+# The path as the visitor sent it, without the query string.
+map $request_uri $log_path {
+  default "";
+  "~^(?<path_only>[^?]*)" $path_only;
+}
+
+# JSON numbers may not start with a zero, and nginx logs seconds like 0.012.
+map $status $log_status {
+  default $status;
+  "000" 0;
+}
+map $request_time $log_duration_ms {
+  default 0;
+  "~^0\.00(?<ms_one>[0-9])$" $ms_one;
+  "~^0\.0(?<ms_two>[1-9][0-9])$" $ms_two;
+  "~^0\.(?<ms_three>[1-9][0-9][0-9])$" $ms_three;
+  "~^(?<whole_seconds>[1-9][0-9]*)\.(?<ms_rest>[0-9]+)$" $whole_seconds$ms_rest;
+}
+
+log_format json escape=json
+  '{"timestamp":"$time_iso8601","severity":"$log_severity",'
+  '"service":"nginx","environment":"${SPEEDTEST_ENVIRONMENT}",'
+  '"request_id":"$request_id","client_address":"$remote_addr",'
+  '"method":"$request_method","path":"$log_path","status":$log_status,'
+  '"bytes":$bytes_sent,"duration_ms":$log_duration_ms}';
+
+access_log /dev/stdout json;
+
+# ---------------------------------------------------------------- limits
+# All per visitor address. Visitors behind one shared address share them.
+#
+# A test makes 4 downloads, 11 small requests and one upload per 20 MB sent. At 10
+# a second, with 40 spare, a visitor can upload at up to about 2 Gbit/s for the 12
+# seconds of a test before being refused.
+limit_req_zone $binary_remote_addr zone=downloads:5m rate=20r/m;
+limit_req_zone $binary_remote_addr zone=requests:5m rate=${SPEEDTEST_REQUEST_RATE};
+limit_req_zone $binary_remote_addr zone=pages:5m rate=20r/s;
+limit_conn_zone $binary_remote_addr zone=download_connections:5m;
+limit_conn_zone $binary_remote_addr zone=request_connections:5m;
+limit_req_status 429;
+limit_conn_status 429;
+
+# ---------------------------------------------------------------- backend
+# Docker's own DNS, so a recreated LibreSpeed container is found again.
+resolver 127.0.0.11 valid=5s ipv6=off;
+
+upstream librespeed {
+  zone librespeed 64k;
+  server librespeed:8080 resolve;
+  keepalive 8;
+  keepalive_timeout 4s;
+}
+
+proxy_http_version 1.1;
+proxy_connect_timeout 5s;
+proxy_send_timeout 15s;
+proxy_read_timeout 15s;
+
+# LibreSpeed believes these headers when it works out the visitor's address, so
+# nginx sets or clears every one of them. Cookies are not passed on.
+proxy_set_header Host librespeed;
+proxy_set_header Connection "";
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Request-ID $request_id;
+proxy_set_header X-Forwarded-For "";
+proxy_set_header Client-IP "";
+proxy_set_header CF-Connecting-IPv6 "";
+proxy_set_header Accept-Encoding "";
+proxy_set_header Cookie "";
+
+# Small buffers in memory and never on disk. Buffering stays on because nginx
+# ignores limit_rate when it is off.
+proxy_buffering on;
+proxy_buffer_size 8k;
+proxy_buffers 8 16k;
+proxy_busy_buffers_size 32k;
+proxy_max_temp_file_size 0;
+proxy_request_buffering off;
+
+# ---------------------------------------------------------------- public servers
+map "${SPEEDTEST_HTTPS_PORT}" $https_suffix {
+  "443" "";
+  default ":${SPEEDTEST_HTTPS_PORT}";
+}
+
+server {
+  listen 80 default_server;
+  server_name _;
+
+  location / {
+    limit_req zone=pages burst=100 nodelay;
+    # The address is fixed, so a forged Host header cannot change the target.
+    return 301 https://${SPEEDTEST_PUBLIC_ADDRESS}$https_suffix$request_uri;
+  }
+}
+
+server {
+  # HTTP/2 is left off on purpose: it would put all test streams on one
+  # connection, and the speed test is designed around several.
+  listen 443 ssl default_server;
+  server_name _;
+
+  ssl_certificate /etc/nginx/tls/server.crt;
+  ssl_certificate_key /etc/nginx/tls/server.key;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_session_cache shared:tls:5m;
+  ssl_session_timeout 1h;
+
+  # nginx's own error lines repeat the whole request, query string included. The
+  # access log already shows each failure, and the health listener below logs why
+  # LibreSpeed is unreachable.
+  error_log /dev/stderr crit;
+
+  # LibreSpeed uploads blocks of 20 MB.
+  client_max_body_size 25m;
+
+  add_header X-Content-Type-Options nosniff always;
+  add_header X-Frame-Options DENY always;
+  add_header Referrer-Policy no-referrer always;
+
+  error_page 429 @too_many_requests;
+
+  # -------------------------------------------------------------- the page
+  root /srv/site;
+  index index.html;
+
+  gzip on;
+  gzip_vary on;
+  gzip_min_length 1024;
+  gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
+
+  location / {
+    limit_req zone=pages burst=100 nodelay;
+    # File names carry no version, so browsers check for a newer copy.
+    expires -1;
+    try_files $uri $uri/ =404;
+  }
+
+  location ~ ^/(images|frontend/(images|fonts))/ {
+    limit_req zone=pages burst=100 nodelay;
+    expires 1d;
+    try_files $uri =404;
+  }
+
+  # -------------------------------------------------------------- test endpoints
+  # Only these three exist. Anything else in /backend/ is refused.
+  location /backend/ {
+    limit_req zone=requests burst=40 nodelay;
+    return 404;
+  }
+
+  location = /backend/garbage.php {
+    limit_except GET { deny all; }
+    limit_req zone=downloads burst=12 nodelay;
+    limit_conn download_connections 5;
+    # 50 Mbit/s for each connection. The page uses 4 connections, so 200 Mbit/s; a
+    # special program can use all 5 and get 250.
+    limit_rate 6250000;
+    gzip off;
+    # Always 100 MB, whatever the visitor asked for.
+    set $args ckSize=100;
+    proxy_pass http://librespeed;
+  }
+
+  location = /backend/empty.php {
+    limit_except GET POST { deny all; }
+    limit_req zone=requests burst=40 nodelay;
+    limit_conn request_connections 8;
+    gzip off;
+    client_body_buffer_size 128k;
+    set $args "";
+    proxy_pass http://librespeed;
+  }
+
+  location = /backend/getIP.php {
+    limit_except GET { deny all; }
+    limit_req zone=requests burst=40 nodelay;
+    limit_conn request_connections 8;
+    gzip off;
+    # Without arguments, LibreSpeed never looks up the visitor's provider.
+    set $args "";
+    proxy_pass http://librespeed;
+  }
+
+  location @too_many_requests {
+    internal;
+    default_type text/plain;
+    add_header Retry-After 60 always;
+    return 429 "Too many requests from your address. Wait a minute, then try again.\n";
+  }
+}
+
+# ---------------------------------------------------------------- health check
+# Only reachable inside this container, so visitors cannot fake a healthy signal.
+# It goes through to LibreSpeed, so it proves that both containers answer.
+server {
+  listen 127.0.0.1:8081;
+  server_name _;
+
+  location = /healthz {
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 3s;
+    proxy_pass http://librespeed/backend/empty.php;
+  }
+
+  location / {
+    return 404;
+  }
+}

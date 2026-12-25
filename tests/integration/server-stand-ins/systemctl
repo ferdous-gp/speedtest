@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# A container has no systemd. The test uses this computer's Docker instead.
+[ "$*" = "enable --now docker" ]

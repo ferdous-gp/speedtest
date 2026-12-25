@@ -1,0 +1,3 @@
+# Used instead of docker/compose.aws.yaml in the update test: keeps local logs.
+services:
+  nginx: {}

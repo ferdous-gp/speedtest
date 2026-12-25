@@ -1,0 +1,39 @@
+/* The message and the note this project adds to LibreSpeed's page. */
+
+.speedtest-failed .gauge-layout {
+  display: none;
+}
+
+/* LibreSpeed only makes this see-through, so a keyboard could still reach a link
+   to a privacy text about stored results. Nothing is stored here. */
+#privacy-warning.hidden {
+  visibility: hidden;
+}
+
+/* Also only see-through in LibreSpeed. Results cannot be shared on this site. */
+#share-results {
+  display: none;
+}
+
+#speedtest-status {
+  max-width: 64rem;
+  margin: 5rem auto 3rem;
+  padding: 2rem;
+  border: 0.2rem solid var(--theme-pink);
+  border-radius: 1rem;
+  background-color: var(--popup-background-color);
+  color: var(--primary-text-color);
+  font-size: 2rem;
+  line-height: 3rem;
+}
+
+#speedtest-status[hidden] {
+  display: none;
+}
+
+main > p.site-note {
+  max-width: 64rem;
+  margin: 2rem auto 0;
+  /* Lighter than LibreSpeed's grey, so it is readable on the dark background. */
+  color: #c9c5d1;
+}

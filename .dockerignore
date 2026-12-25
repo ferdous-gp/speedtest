@@ -1,0 +1,9 @@
+# Only the files the images need are sent to the Docker build.
+*
+!docker
+!scripts/server
+!vendor/librespeed
+vendor/librespeed/backend/country_asn.mmdb
+vendor/librespeed/.logo
+vendor/librespeed/frontend/screenshots
+vendor/librespeed/results

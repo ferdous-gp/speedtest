@@ -1,0 +1,3 @@
+# Copy to site.tfvars and fill in. That copy is ignored by git.
+aws_account_id = "123456789012"
+alert_email    = "alerts@example.com"

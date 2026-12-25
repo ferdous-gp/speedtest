@@ -1,0 +1,69 @@
+# Local environment. Use scripts/local.sh to start, stop and reset it.
+# The two site containers come from docker/compose.server.yaml, unchanged; this file
+# adds how to build them, a throwaway certificate and the AWS emulator.
+services:
+  librespeed:
+    extends:
+      file: docker/compose.server.yaml
+      service: librespeed
+    build:
+      context: .
+      dockerfile: docker/librespeed/Dockerfile
+      args:
+        PHP_IMAGE: ${PHP_IMAGE:?run through scripts/local.sh}
+
+  nginx:
+    extends:
+      file: docker/compose.server.yaml
+      service: nginx
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+      args:
+        NGINX_BASE_IMAGE: ${NGINX_BASE_IMAGE:?run through scripts/local.sh}
+        NODE_IMAGE: ${NODE_IMAGE:?run through scripts/local.sh}
+    depends_on:
+      certificate:
+        condition: service_completed_successfully
+
+  # Makes a self-signed certificate once, with the server's own script, and keeps
+  # it in a Docker volume. Nothing is written to the project folder.
+  certificate:
+    image: ${LIBRESPEED_IMAGE:?run through scripts/local.sh}
+    depends_on:
+      librespeed:
+        condition: service_healthy
+    user: root
+    network_mode: none
+    entrypoint: ["bash", "/server/certificate.sh"]
+    command: ["${PUBLIC_ADDRESS:?run through scripts/local.sh}", "/tls"]
+    volumes:
+      - ./scripts/server:/server:ro
+      - certificate:/tls
+
+  # AWS emulator: only with the "emulator" profile, and on a network with no way
+  # out, so nothing that talks to it can reach a real AWS account.
+  localstack:
+    profiles: [emulator]
+    image: ${LOCALSTACK_IMAGE:?run through scripts/local.sh}
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      DISABLE_EVENTS: "1"
+      SKIP_SSL_CERT_DOWNLOAD: "1"
+    networks: [emulator]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+volumes:
+  certificate:
+
+networks:
+  app:
+  emulator:
+    internal: true
