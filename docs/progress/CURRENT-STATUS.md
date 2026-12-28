@@ -1,6 +1,6 @@
 # Current Status
 
-Updated: 2026-12-26, after the first deployment and two updates. This is the current page. It
+Updated: 2026-12-29, after the first deployment and three updates. This is the current page. It
 replaces `HANDOVER.md`.
 
 ## Current task
@@ -10,10 +10,11 @@ those of Deployment Execution and Observability Setup.
 Record: `aidlc/spaces/default/intents/261224-librespeed-aws/`.
 
 ## Last completed action
-- The site is live in us-east-1 with release `7e0c56d`. `terraform output` in `infra/site`, or the newest
+- The site is live in us-east-1 with release `101adc1`. `terraform output` in `infra/site`, or the newest
   report in `reports/`, gives its address.
 - The first update, `27f1789`, fixed tests that failed on slow, distant connections, and gave the site its own name,
   icon and colours. The second, `7e0c56d`, made the upload gauge light blue.
+  The third, `101adc1`, removed LibreSpeed's slogans and the empty space above the button.
 - All 10 checks on AWS passed for `7e0c56d`, and the owner confirmed the test alarm email. `deploy.sh`
   was cut off while it waited for that answer, after the update was done.
 
@@ -21,9 +22,10 @@ Record: `aidlc/spaces/default/intents/261224-librespeed-aws/`.
 The results are in `docs/testing/results.md`, and the newest run is in `reports/check-report.md`.
 
 ## Branch and git status
-Branch `main`, three commits, no remote, so there is no backup of this work. The Terraform state is only in
+Branch `main`, no remote set. A cleaned copy without `aidlc/` is public on GitHub and is the
+local branch `public`. Push only from that branch, never `main`. The Terraform state is only in
 `state/` on this computer and is not in git. The push hook is not turned on.
-Not committed: this page, `docs/testing/results.md` and the workflow notes in `aidlc/`.
+Not committed: the workflow notes in `aidlc/`.
 
 ## Decisions needed from you
 1. Approve the stop test in `docs/operations/deployment.md` before you share the address.
@@ -40,4 +42,5 @@ Not committed: this page, `docs/testing/results.md` and the workflow notes in `a
 - The fixes for R-06 to R-10 were tested, but not reviewed by a second reviewer.
 
 ## Next recommended task
-The stop test. It needs a new `aws login` first, because the session has expired.
+The stop test. It needs a valid `aws login`. Also open: the button moves down when the visitor's
+address appears during a test (`docker/nginx/page/status.css`).

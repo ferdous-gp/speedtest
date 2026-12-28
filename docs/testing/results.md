@@ -33,6 +33,9 @@ buffer, and the first ping waits behind it. From the first uploaded byte the lim
 | Real AWS, release `7e0c56d`, `scripts/smoke-aws.sh` | 10 checks passed. The script was cut off while it waited for the answer about the email |
 | Real AWS, test alarm `speedtest-rate-limited`, sent 2026-12-25 12:25 UTC | Passed: the owner confirmed on 2026-12-26 that the email arrived |
 | Real AWS, release `7e0c56d`, Chrome on the Mac | 1 full test gave results: 101 Mbit/s down, 26.1 up, ping 261 ms. Both gauge colours right |
+| All 13 local checks, release `101adc1`, 2026-12-28 20:01 UTC | Passed. A browser showed 204 Mbit/s down at the speed limit |
+| Real AWS, release `101adc1`, `scripts/smoke-aws.sh` | All checks passed, and the owner confirmed the test alarm email |
+| Real AWS, release `101adc1`, Chrome on the Mac | 1 full test gave results: 78.5 Mbit/s down, 44.8 up, ping 233 ms. The slogans are gone. The button moves down about 130 pixels when the visitor's address appears |
 | Local, 5 Mbit/s up and 250 ms away, old page | Chromium failed 3 of 3, Firefox passed 3 of 3 |
 | Local, same connection, fixed page | Chromium and Firefox passed 3 of 3 |
 | Local, readability of all text in the new colours | Lowest contrast 4.58 (at least 4.5 required), on computer and phone size |
