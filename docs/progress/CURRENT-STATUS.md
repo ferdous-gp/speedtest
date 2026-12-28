@@ -1,20 +1,21 @@
 # Current Status
 
-Updated: 2026-12-25, after the first deployment and one update. This is the current page. It
+Updated: 2026-12-26, after the first deployment and two updates. This is the current page. It
 replaces `HANDOVER.md`.
 
 ## Current task
-Finish the deployment on AWS: confirm the alarm email and do the stop test.
+Finish the deployment on AWS: only the stop test is left before the address may be shared.
 AI-DLC scope `infra`, now in Environment Provisioning. Its documents are not written yet, nor are
 those of Deployment Execution and Observability Setup.
 Record: `aidlc/spaces/default/intents/261224-librespeed-aws/`.
 
 ## Last completed action
-- The site is live in us-east-1 with release `27f1789`. `terraform output` in `infra/site`, or the newest
+- The site is live in us-east-1 with release `7e0c56d`. `terraform output` in `infra/site`, or the newest
   report in `reports/`, gives its address.
-- That release fixes tests that failed on slow, distant connections, and gives the site its own name,
-  icon and colours.
-- `deploy.sh` is not finished for it: the last check waits for the alarm email.
+- The first update, `27f1789`, fixed tests that failed on slow, distant connections, and gave the site its own name,
+  icon and colours. The second, `7e0c56d`, made the upload gauge light blue.
+- All 10 checks on AWS passed for `7e0c56d`, and the owner confirmed the test alarm email. `deploy.sh`
+  was cut off while it waited for that answer, after the update was done.
 
 ## Commands and tests run
 The results are in `docs/testing/results.md`, and the newest run is in `reports/check-report.md`.
@@ -22,14 +23,13 @@ The results are in `docs/testing/results.md`, and the newest run is in `reports/
 ## Branch and git status
 Branch `main`, three commits, no remote, so there is no backup of this work. The Terraform state is only in
 `state/` on this computer and is not in git. The push hook is not turned on.
-The upload gauge in light blue is committed and is the next release for AWS.
+Not committed: this page, `docs/testing/results.md` and the workflow notes in `aidlc/`.
 
 ## Decisions needed from you
-1. Confirm the AWS email subscription, then say when the test alarm arrives.
-3. Approve the stop test in `docs/operations/deployment.md` before you share the address.
-4. Decide whether the upload result on slow connections should be made more exact, and whether a
+1. Approve the stop test in `docs/operations/deployment.md` before you share the address.
+2. Decide whether the upload result on slow connections should be made more exact, and whether a
    Region closer to you is worth a new server.
-5. Later: stop using the root user, and delete its permanent access key if nothing uses it. Approve
+3. Later: stop using the root user, and delete its permanent access key if nothing uses it. Approve
    the CodeCommit repository and CodeBuild project if you still want them.
 
 ## Known limits
@@ -40,4 +40,4 @@ The upload gauge in light blue is committed and is the next release for AWS.
 - The fixes for R-06 to R-10 were tested, but not reviewed by a second reviewer.
 
 ## Next recommended task
-The email confirmation, then the stop test.
+The stop test. It needs a new `aws login` first, because the session has expired.

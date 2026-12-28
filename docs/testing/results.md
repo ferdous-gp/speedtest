@@ -29,7 +29,10 @@ buffer, and the first ping waits behind it. From the first uploaded byte the lim
 | Real AWS, release `2bb0373`, Chrome on the Mac | 2 full tests gave results |
 | Real AWS, release `27f1789` with the fix, Chromium in a container | 3 of 3 full tests gave results |
 | Real AWS, release `27f1789`, Chrome on the Mac | 1 full test gave results |
-| Real AWS, release `27f1789`, `scripts/smoke-aws.sh` | 10 checks passed. The alarm email is not confirmed yet |
+| Real AWS, release `27f1789`, `scripts/smoke-aws.sh` | 10 checks passed. The alarm email was not confirmed yet |
+| Real AWS, release `7e0c56d`, `scripts/smoke-aws.sh` | 10 checks passed. The script was cut off while it waited for the answer about the email |
+| Real AWS, test alarm `speedtest-rate-limited`, sent 2026-12-25 12:25 UTC | Passed: the owner confirmed on 2026-12-26 that the email arrived |
+| Real AWS, release `7e0c56d`, Chrome on the Mac | 1 full test gave results: 101 Mbit/s down, 26.1 up, ping 261 ms. Both gauge colours right |
 | Local, 5 Mbit/s up and 250 ms away, old page | Chromium failed 3 of 3, Firefox passed 3 of 3 |
 | Local, same connection, fixed page | Chromium and Firefox passed 3 of 3 |
 | Local, readability of all text in the new colours | Lowest contrast 4.58 (at least 4.5 required), on computer and phone size |
@@ -126,8 +129,7 @@ above were made after that fix.
 |---|---|
 | Registry, budget and its stop, resource tags on the emulator | LocalStack 4.14.0 does not offer the first two and fails on tagged alarms |
 | Safari | No automated test. Use the [checklist](safari-checklist.md) |
-| `scripts/smoke-aws.sh` | It needs a deployed site. Only linted |
-| Real server start, 5 minute recovery, 100 Mbit/s, automatic stops, emails, CloudWatch, Session Manager, ECR and Parameter Store | Only a deployment can prove them. See [measurements](../operations/speed-measurement.md) |
+| Real server start, 5 minute recovery, 100 Mbit/s, automatic stops, opening a Session Manager session by hand | Not tested on AWS yet. See [measurements](../operations/speed-measurement.md) |
 
 ## Safari results
 
@@ -135,7 +137,7 @@ None yet.
 
 ## Stop test on AWS
 
-None yet. The steps are in the [deploy guide](../operations/deployment.md).
+Not run yet, so nothing proves on AWS that the server stops by itself. The steps are in the [deploy guide](../operations/deployment.md).
 
 ## Measurements on AWS
 
