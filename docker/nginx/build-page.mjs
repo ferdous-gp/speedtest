@@ -42,6 +42,16 @@ const CHANGES = [
     replace: ">Powered by LibreSpeed</a>",
   },
   {
+    why: "no slogan as the heading",
+    find: "    <h1>Free and Open Source Speedtest.</h1>\n",
+    replace: "",
+  },
+  {
+    why: "no slogan in the description for search engines",
+    find: 'content="Free and Open Source Speedtest. Run it',
+    replace: 'content="Run it',
+  },
+  {
     why: "a place for the error message",
     find: '    <button class="disabled" id="start-button"></button>\n',
     replace:

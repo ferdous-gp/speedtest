@@ -119,6 +119,7 @@ test("all text is readable, on a computer and a phone @theme", async ({ page }, 
     await openPage(page);
     await expect(page).toHaveTitle("Speedtest");
     await expect(page.locator("header")).toHaveText("Speedtest");
+    expect(await page.content()).not.toContain("Free and Open Source Speedtest");
     expect(await page.locator("header img").evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
     await expect(page.getByRole("link", { name: "Powered by LibreSpeed" })).toBeVisible();
     await expect(page.locator("html")).toHaveCSS("background-image", "none");
