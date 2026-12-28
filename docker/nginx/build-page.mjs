@@ -47,6 +47,11 @@ const CHANGES = [
     replace: "",
   },
   {
+    why: "no second slogan under it",
+    find: '    <p class="tagline">No Flash, No Java, No Websockets, No Bullsh*t</p>\n',
+    replace: "",
+  },
+  {
     why: "no slogan in the description for search engines",
     find: 'content="Free and Open Source Speedtest. Run it',
     replace: 'content="Run it',
