@@ -4,10 +4,11 @@
   display: none;
 }
 
-/* LibreSpeed only makes this see-through, so a keyboard could still reach a link
-   to a privacy text about stored results. Nothing is stored here. */
+/* LibreSpeed only makes this see-through, so it would leave a gap above the button,
+   and a keyboard could still reach a link to a privacy text about stored results.
+   Nothing is stored here. */
 #privacy-warning.hidden {
-  visibility: hidden;
+  display: none;
 }
 
 /* Also only see-through in LibreSpeed. Results cannot be shared on this site. */

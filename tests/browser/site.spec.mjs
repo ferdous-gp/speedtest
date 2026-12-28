@@ -142,6 +142,10 @@ test("all text is readable, on a computer and a phone @theme", async ({ page }, 
       }),
     );
     expect(arcs).toEqual(["rgb(0, 120, 207)", "rgb(25, 170, 248)"]);
+    // Nothing invisible may push the button away from the site's name.
+    const siteName = await page.locator(".site-name").boundingBox();
+    const button = await startButton(page).boundingBox();
+    expect(button.y - (siteName.y + siteName.height)).toBeLessThanOrEqual(80);
     await screenshot(page, info, `theme-${name}`);
   }
   await startButton(page).click();
